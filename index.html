@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Snap Verdict</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0E141B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Verdict">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#0E141B;--panel:#151E28;--panel2:#1B2733;--line:#24303D;--line2:#33465A;
+  --ink:#E8EDF2;--mute:#8A9AA8;--dim:#5F7183;
+  --gold:#F0B429;--cyan:#4FD1C5;--rose:#E5646E;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--ui:'Archivo',system-ui,-apple-system,sans-serif;
+  --top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--ground);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;padding-bottom:calc(28px + var(--bot))}
+.app{max-width:560px;margin:0 auto;padding:0 14px}
+
+/* ---------- sticky verdict ---------- */
+#vbar{position:sticky;top:0;z-index:50;padding-top:calc(8px + var(--top));background:var(--ground);
+  border-bottom:1px solid var(--line);margin:0 -14px 14px;padding-left:14px;padding-right:14px}
+.vcard{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:8px;border:1px solid var(--line2);
+  background:var(--panel);margin-bottom:10px}
+.vword{font-family:var(--mono);font-size:27px;font-weight:600;letter-spacing:-.5px;line-height:1;white-space:nowrap}
+.vsub{font-size:12.5px;color:var(--mute);line-height:1.35}
+.vsub b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+.vcard.bet{border-color:var(--gold);background:#1A1608}.vcard.bet .vword{color:var(--gold)}
+.vcard.thin{border-color:var(--cyan);background:#0C1A1B}.vcard.thin .vword{color:var(--cyan)}
+.vcard.no{border-color:#4A2830;background:#180F13}.vcard.no .vword{color:var(--rose)}
+.vcard.idle{border-color:var(--line2)}.vcard.idle .vword{color:var(--dim);font-size:20px}
+
+/* ---------- inputs ---------- */
+.grp{margin-bottom:12px}
+.lab{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:5px;display:flex;gap:6px;align-items:baseline}
+.lab i{font-style:normal;color:#42525F;text-transform:none;letter-spacing:0;font-size:10.5px;font-family:var(--mono)}
+input,select{width:100%;background:#0B1118;border:1px solid var(--line2);color:var(--ink);
+  font-family:var(--mono);font-size:16px;padding:12px 13px;border-radius:6px;appearance:none}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+input::placeholder{color:#3E4C59}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.ok{border-color:#3D5A4A !important}
+
+/* ---------- gates ---------- */
+details{margin-top:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
+summary{padding:12px 14px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);
+  font-weight:700;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'▾';float:right;color:var(--dim)}
+details[open] summary::after{content:'▴'}
+.g{display:grid;grid-template-columns:22px 1fr auto;gap:10px;padding:10px 14px;border-top:1px solid #1B2530;align-items:start}
+.g .m{font-family:var(--mono);font-size:14px;text-align:center;line-height:1.4}
+.g .nm{font-size:13px;font-weight:600}
+.g .dt{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:2px}
+.g .kl{font-size:11.5px;color:#C08A90;margin-top:4px;line-height:1.4}
+.g .vv{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.g.p .m,.g.p .vv{color:var(--gold)}.g.f .m,.g.f .vv{color:var(--rose)}
+.g.s{opacity:.42}.g.s .m,.g.s .vv{color:var(--dim)}
+.hd{font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);border:1px solid var(--line2);
+  border-radius:2px;padding:0 4px;margin-left:5px;vertical-align:1px}
+
+/* ---------- source rows ---------- */
+.src{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:9px 14px;border-top:1px solid #1B2530;
+  font-family:var(--mono);font-size:12px;align-items:center}
+.src .nm{color:var(--ink)}.src .ln{color:var(--dim);font-size:11px}
+.src .fr{color:var(--cyan);text-align:right}
+.src .ev{text-align:right;font-weight:600;min-width:58px}
+
+/* ---------- buttons ---------- */
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+button{font-family:var(--ui);font-weight:700;font-size:14px;padding:14px;border-radius:6px;cursor:pointer;
+  border:1px solid var(--line2);background:none;color:var(--mute);width:100%}
+button:active{transform:scale(.985)}
+button.gold{background:var(--gold);color:#1A1200;border-color:var(--gold)}
+button.wide{grid-column:1/-1}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ---------- log ---------- */
+.lrow{display:flex;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid #1B2530;font-size:13px}
+.lrow .mk{font-family:var(--mono);width:16px;font-weight:600}
+.lrow .ds{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .ev{font-family:var(--mono);font-size:12px}
+.lrow button{width:auto;padding:4px 9px;font-size:12px;border:none;color:var(--dim)}
+.pos{color:var(--gold)}.neg{color:var(--rose)}.ref{color:var(--cyan)}.muted{color:var(--dim)}
+h2{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:700;
+  margin:26px 0 6px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.note{color:var(--dim);font-size:11.5px;margin-top:10px;line-height:1.5}
+.hint{font-family:var(--mono);font-size:11px;color:#42525F;margin-top:6px}
+#install{display:none;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div id="vbar">
+    <div class="vcard idle" id="vcard">
+      <div class="vword" id="vword">READY</div>
+      <div class="vsub" id="vsub"><b>Enter a play</b>Your price and one anchor is the minimum.</div>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="lab">Quick paste <i>desc | odds | book | pin a b | 2nd a b | self a b | 6h | MLB</i></div>
+    <input id="paste" placeholder="Jays ML | +127 | novig | pin 118 -131 | circa 122 -136 | self 127 -130 | 12h | MLB" spellcheck="false" autocapitalize="off">
+  </div>
+
+  <div class="grp">
+    <div class="lab">The play</div>
+    <div class="two">
+      <input id="desc" placeholder="Jays ML" spellcheck="false">
+      <input id="league" placeholder="MLB" spellcheck="false" autocapitalize="characters">
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="lab">Your price <i>required</i></div>
+    <div class="two">
+      <input id="odds" placeholder="+127" inputmode="text" spellcheck="false">
+      <input id="book" placeholder="novig" spellcheck="false" autocapitalize="off">
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="lab">Anchor — Pinnacle <i>your side, other side</i></div>
+    <input id="a1" placeholder="118 -131" inputmode="text" spellcheck="false">
+  </div>
+
+  <div class="grp">
+    <div class="lab">Second sharp <i>circa · bookmaker · betonline</i></div>
+    <input id="a2" placeholder="122 -136" inputmode="text" spellcheck="false">
+  </div>
+
+  <div class="grp">
+    <div class="lab">Exchange's own line <i>novig / prophetx only</i></div>
+    <input id="self" placeholder="127 -130" inputmode="text" spellcheck="false">
+  </div>
+
+  <div class="grp">
+    <div class="lab">Hours to start</div>
+    <input id="hrs" placeholder="3" inputmode="decimal" spellcheck="false">
+  </div>
+
+  <div id="out"></div>
+
+  <div class="acts" id="acts" style="display:none">
+    <button class="gold" id="bBet">Log as bet</button>
+    <button id="bPaper">Log as paper</button>
+    <button class="wide" id="bClear">Clear</button>
+  </div>
+
+  <button id="install" class="wide">Install to home screen</button>
+
+  <details id="cfg">
+    <summary>Settings</summary>
+    <div style="padding:14px">
+      <div class="three">
+        <div><div class="lab">EV floor %</div><input id="cFloor" inputmode="decimal" value="2"></div>
+        <div><div class="lab">Max width</div><input id="cWidth" inputmode="numeric" value="15"></div>
+        <div><div class="lab">Unit $</div><input id="cUnit" inputmode="numeric" value="10"></div>
+      </div>
+      <div class="two" style="margin-top:10px">
+        <div><div class="lab">Max hrs out</div><input id="cHrs" inputmode="decimal" value="6"></div>
+        <div><div class="lab">EV ceiling %</div><input id="cCeil" inputmode="decimal" value="12"></div>
+      </div>
+      <div class="note">Widths are Pinnacle mainline defaults. Use 30 when you're checking a prop.</div>
+    </div>
+  </details>
+
+  <h2>Recent calls</h2>
+  <div id="log"></div>
+  <div class="note" id="logNote"></div>
+
+</div>
+
+<script>
+/* ================= odds math ================= */
+const A2D=a=>a>0?1+a/100:1+100/Math.abs(a);
+const D2A=d=>d>=2?(d-1)*100:-100/(d-1);
+const fmtA=a=>(a>0?"+":"")+Math.round(a);
+const pct=(x,n=2)=>(x*100).toFixed(n)+"%";
+function devig(qs,m){
+  const Q=qs.reduce((s,q)=>s+q,0),n=qs.length;
+  if(m==='mult')return qs.map(q=>q/Q);
+  if(m==='add')return qs.map(q=>q-(Q-1)/n);
+  if(m==='power'){let lo=.2,hi=10;for(let i=0;i<180;i++){const k=(lo+hi)/2;qs.reduce((t,q)=>t+Math.pow(q,k),0)>1?lo=k:hi=k;}const k=(lo+hi)/2;return qs.map(q=>Math.pow(q,k));}
+  if(m==='shin'){const f=z=>qs.map(q=>(Math.sqrt(z*z+4*(1-z)*q*q/Q)-z)/(2*(1-z)));let lo=0,hi=.6;
+    for(let i=0;i<180;i++){const z=(lo+hi)/2;f(z).reduce((t,p)=>t+p,0)>1?lo=z:hi=z;}return f((lo+hi)/2);}
+}
+const M=['mult','add','power','shin'];
+const worst=(a,b)=>Math.min(...M.map(m=>devig([1/A2D(a),1/A2D(b)],m)[0]));
+const $=i=>document.getElementById(i);
+const cfg=i=>parseFloat($(i).value)||0;
+
+/* ================= storage ================= */
+let LOG=[];
+function saveLog(){
+  const s=JSON.stringify(LOG.slice(0,400));
+  try{ localStorage.setItem('snap:log',s); return; }catch(e){}
+  try{ if(window.storage) window.storage.set('snap:log',s); }catch(e){}
+}
+async function loadLog(){
+  try{ const v=localStorage.getItem('snap:log'); if(v){LOG=JSON.parse(v);renderLog();return;} }catch(e){}
+  try{ if(window.storage){const r=await window.storage.get('snap:log').catch(()=>null); if(r&&r.value)LOG=JSON.parse(r.value);} }catch(e){}
+  renderLog();
+}
+
+/* ================= parsing ================= */
+function pair(s){
+  const nums=(String(s||'').match(/[-+]?\d+(?:\.\d+)?/g)||[]).map(Number);
+  return nums.length>=2?[nums[0],nums[1]]:null;
+}
+function one(s){
+  const m=String(s||'').match(/[-+]?\d+/);
+  return m?parseInt(m[0],10):null;
+}
+function fillFromPaste(txt){
+  const seg=txt.split('|').map(x=>x.trim()).filter(Boolean);
+  if(seg.length<2)return false;
+  const set=(id,v)=>{ if(v!=null&&v!=='') $(id).value=v; };
+  set('desc',seg[0]);
+  if(seg[1])set('odds',seg[1].match(/[-+]?\d+/)?.[0]||'');
+  if(seg[2])set('book',seg[2]);
+  const anchors=[];
+  for(let i=3;i<seg.length;i++){
+    const t=seg[i], nums=(t.match(/[-+]?\d+(?:\.\d+)?/g)||[]).map(Number);
+    if(/^\s*self\b/i.test(t)&&nums.length>=2){ set('self',nums[0]+' '+nums[1]); continue; }
+    if(nums.length>=2){ anchors.push(nums[0]+' '+nums[1]); continue; }
+    if(/^\d+(\.\d+)?\s*h/i.test(t)){ set('hrs',nums[0]); continue; }
+    if(/^\d+\s*m/i.test(t)){ set('hrs',(nums[0]/60).toFixed(1)); continue; }
+    if(/^[a-z0-9 ]+$/i.test(t)&&!nums.length){ set('league',t.toUpperCase()); continue; }
+  }
+  if(anchors[0])set('a1',anchors[0]);
+  if(anchors[1])set('a2',anchors[1]);
+  return true;
+}
+
+/* ================= judgement ================= */
+function judge(){
+  const odds=one($('odds').value), a1=pair($('a1').value);
+  if(odds==null||!a1)return null;
+  const floor=cfg('cFloor')/100, ceil=cfg('cCeil')/100, maxW=cfg('cWidth'), maxH=cfg('cHrs');
+  const d=A2D(odds), G=[], srcs=[];
+  const book=$('book').value.trim();
+
+  const evs=M.map(m=>{const p=devig([1/A2D(a1[0]),1/A2D(a1[1])],m)[0];return{m,p,ev:p*d-1};});
+  const minEv=Math.min(...evs.map(e=>e.ev)), maxEv=Math.max(...evs.map(e=>e.ev));
+  const w1=Math.abs(a1[1])-a1[0], h1=1/A2D(a1[0])+1/A2D(a1[1])-1;
+  srcs.push({n:'Pinnacle',a:a1[0],b:a1[1],p:Math.min(...evs.map(e=>e.p))});
+
+  G.push({hard:1,nm:'Devig consensus',dt:`worst ${pct(minEv)} · best ${pct(maxEv)}`,vv:pct(minEv),pass:minEv>=floor,
+    kl:`Dies under ${evs.filter(e=>e.ev<floor).map(e=>e.m).join(', ')}. That is a devig artifact, not a price.`});
+  G.push({hard:1,nm:'Edge sanity',dt:`ceiling ${pct(ceil,0)}`,vv:pct(minEv),pass:minEv<=ceil,
+    kl:'Above the ceiling. Stale data or a mismatched market, not an edge.'});
+
+  const sf=pair($('self').value);
+  if(sf){
+    const sp=worst(sf[0],sf[1]), sev=sp*d-1, sh=1/A2D(sf[0])+1/A2D(sf[1])-1;
+    srcs.push({n:(book||'Exchange')+' own',a:sf[0],b:sf[1],p:sp});
+    G.push({hard:1,nm:'Exchange self-check',dt:`midpoint ${fmtA(D2A(1/sp))} · own hold ${pct(sh)}`,vv:pct(sev),pass:sev>=0,
+      kl:`${book||'The exchange'} prices you at ${pct(sev)} against its own two-sided market. You are behind the price at a venue with ${pct(sh)} vig — there is nothing here to beat.`});
+  } else {
+    G.push({skip:1,nm:'Exchange self-check',dt:'no self line entered',vv:'—',pass:false,
+      kl:'If this book is an exchange, its own midpoint is the consensus. Always check it.'});
+  }
+
+  G.push({nm:'Anchor quality',dt:`width ${w1}c · hold ${pct(h1)}`,vv:w1+'c',pass:w1<=maxW,
+    kl:`${w1}c against your ${maxW}c limit. A fair line from a wide market carries that width as error.`});
+
+  const a2=pair($('a2').value);
+  if(a2){
+    const p2=worst(a2[0],a2[1]), ev2=p2*d-1;
+    srcs.push({n:'2nd sharp',a:a2[0],b:a2[1],p:p2});
+    G.push({nm:'Cross-source',dt:`fair ${fmtA(D2A(1/p2))} · EV ${pct(ev2)}`,vv:pct(ev2),pass:ev2>=floor,
+      kl:`Second source kills it at ${pct(ev2)}. Two sharp books disagree, so you do not know the fair line.`});
+  } else {
+    G.push({skip:1,nm:'Cross-source',dt:'no second anchor',vv:'—',pass:false,kl:'Unverified against a second sharp book.'});
+  }
+
+  const hrs=parseFloat($('hrs').value);
+  if(!isNaN(hrs)){
+    G.push({nm:'Market maturity',dt:`${hrs}h out · window ${maxH}h`,vv:hrs+'h',pass:hrs<=maxH&&hrs>=0.08,
+      kl:hrs>maxH?'Too early. The sharp books have not converged yet — that is usually why they disagree.':'Too close to start.'});
+  } else {
+    G.push({skip:1,nm:'Market maturity',dt:'no time entered',vv:'—',pass:false,kl:'No timing data.'});
+  }
+
+  const hardFail=G.filter(g=>g.hard&&!g.pass), soft=G.filter(g=>!g.hard);
+  const sp=soft.filter(g=>g.pass).length;
+  let cls,word,why;
+  if(hardFail.length){cls='no';word='NO BET';why=hardFail[0].kl;}
+  else if(sp===soft.length){cls='bet';word='BET IT';why=`Clears every gate. Worst-case edge ${pct(minEv)}.`;}
+  else if(sp===soft.length-1){cls='thin';word='THIN';why=`Hard gates clear, but ${soft.filter(g=>!g.pass).map(g=>g.nm.toLowerCase()).join(' and ')} fails. Pass unless you have a reason.`;}
+  else {cls='no';word='NO BET';why=`${soft.length-sp} checks failed: ${soft.filter(g=>!g.pass).map(g=>g.nm.toLowerCase()).join(', ')}.`;}
+  return {G,srcs,minEv,maxEv,cls,word,why,odds,book};
+}
+
+/* ================= render ================= */
+function render(){
+  ['odds','a1','a2','self'].forEach(i=>{
+    const v=$(i).value.trim();
+    $(i).classList.toggle('ok', !!v && (i==='odds'? one(v)!=null : pair(v)!=null));
+  });
+  const r=judge();
+  if(!r){
+    $('vcard').className='vcard idle';
+    $('vword').textContent='READY';
+    $('vsub').innerHTML='<b>Enter a play</b>Your price and the Pinnacle pair is the minimum.';
+    $('out').innerHTML=''; $('acts').style.display='none';
+    return;
+  }
+  $('vcard').className='vcard '+r.cls;
+  $('vword').textContent=r.word;
+  $('vsub').innerHTML=`<b>${$('desc').value||'Play'} ${fmtA(r.odds)}${r.book?' · '+r.book:''}</b>${r.why}`;
+
+  const unit=cfg('cUnit');
+  $('out').innerHTML=`
+    <details open><summary>Gates</summary>
+      ${r.G.map(g=>`<div class="g ${g.skip?'s':(g.pass?'p':'f')}">
+        <div class="m">${g.skip?'○':(g.pass?'✓':'✕')}</div>
+        <div><div class="nm">${g.nm}${g.hard?'<span class="hd">hard</span>':''}</div>
+          <div class="dt">${g.dt}</div>${(!g.pass)?`<div class="kl">${g.kl}</div>`:''}</div>
+        <div class="vv">${g.vv}</div></div>`).join('')}
+    </details>
+    <details open><summary>Sources</summary>
+      ${r.srcs.map(s=>{const ev=s.p*A2D(r.odds)-1,w=Math.abs(s.b)-s.a;
+        return `<div class="src"><div><div class="nm">${s.n}</div><div class="ln">${fmtA(s.a)}/${fmtA(s.b)} · ${w}c</div></div>
+        <div class="fr">${fmtA(D2A(1/s.p))}</div>
+        <div class="ev ${ev>=0?'pos':'neg'}">${ev>=0?'+':''}${pct(ev)}</div></div>`;}).join('')}
+      <div class="src"><div class="nm muted">stake $${unit.toFixed(0)}</div><div></div>
+        <div class="ev ${r.minEv>=0?'pos':'neg'}">${r.minEv>=0?'+':'−'}$${Math.abs(r.minEv*unit).toFixed(2)}</div></div>
+    </details>`;
+  $('acts').style.display='grid';
+}
+
+function push(paper){
+  const r=judge(); if(!r)return;
+  LOG.unshift({id:Date.now(),date:new Date().toISOString().slice(0,10),
+    desc:$('desc').value||'—',league:$('league').value,book:r.book,odds:r.odds,
+    minEv:r.minEv,word:r.word,paper,stake:cfg('cUnit')});
+  saveLog();renderLog();clearForm();
+}
+function clearForm(){
+  ['paste','desc','odds','book','a1','a2','self','hrs'].forEach(i=>$(i).value='');
+  render(); window.scrollTo({top:0,behavior:'smooth'});
+}
+function renderLog(){
+  if(!LOG.length){
+    $('log').innerHTML='';
+    $('logNote').textContent='Nothing logged yet. Log the plays you reject as paper too — if your rejects keep beating the close, one of your gates is too tight.';
+    return;
+  }
+  const bets=LOG.filter(b=>!b.paper).length;
+  $('logNote').textContent=`${LOG.length} logged · ${bets} bet · ${LOG.length-bets} paper`;
+  $('log').innerHTML=LOG.slice(0,40).map(b=>`<div class="lrow">
+    <span class="mk ${b.word==='BET IT'?'pos':b.word==='THIN'?'ref':'neg'}">${b.word==='BET IT'?'✓':b.word==='THIN'?'~':'✕'}</span>
+    <span class="ds">${b.desc} <span class="muted">${fmtA(b.odds)} ${b.book||''}</span></span>
+    <span class="ev ${b.minEv>=0?'pos':'neg'}">${b.minEv>=0?'+':''}${pct(b.minEv,1)}</span>
+    <span class="muted" style="font-size:11px">${b.paper?'paper':'bet'}</span>
+    <button data-d="${b.id}">×</button></div>`).join('');
+  $('log').querySelectorAll('[data-d]').forEach(el=>el.onclick=()=>{
+    LOG=LOG.filter(x=>x.id!=el.dataset.d);saveLog();renderLog();});
+}
+
+/* ================= wiring ================= */
+['desc','league','odds','book','a1','a2','self','hrs','cFloor','cWidth','cUnit','cHrs','cCeil']
+  .forEach(i=>$(i).addEventListener('input',render));
+$('paste').addEventListener('input',e=>{ if(e.target.value.includes('|')&&fillFromPaste(e.target.value)) render(); });
+$('bBet').onclick=()=>push(false);
+$('bPaper').onclick=()=>push(true);
+$('bClear').onclick=clearForm;
+
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').style.display='block';});
+$('install').onclick=async()=>{ if(!deferred)return; deferred.prompt(); await deferred.userChoice; deferred=null; $('install').style.display='none'; };
+
+if('serviceWorker' in navigator)
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+render(); loadLog();
+</script>
+</body>
+</html>
